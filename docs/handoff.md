@@ -11,6 +11,7 @@
 - 20 个重点群聊的话题索引、知识库语料和 PDF 已完成；`summarize_priority_progress.py` 可刷新总进度。
 - 每周增量更新已接入：`weekly_incremental_update.py` 只读取上次处理后的新增消息，覆盖更新既有群聊产物；`run_weekly_incremental_update.ps1` 是 Windows 计划任务入口。
 - Windows 定时任务：`MengWechatHistoryWeeklyUpdate`，每周日 23:00 运行，日志写入项目根目录 `weekly_incremental_update.log`。
+- 脱敏上下文仓库已推送：`https://github.com/wenmengjie82/meng-wx-history-summarize-context`，提交 `5f3b8ef90c418bc561664c87a01990d9bb41cc56`。
 
 ## 当前基准
 
@@ -24,6 +25,9 @@
 | `2026-06-14` 消息 | 144 |
 | `2026-06-14` 参与者 | 27 |
 | 详细 PDF | 4 页紧凑版 |
+| 重点群聊 | 20/20 |
+| 话题索引错误块 | 0 |
+| 定时增量任务 | 每周日 23:00 |
 
 ## 接手顺序
 
@@ -34,6 +38,7 @@
 5. 运行 `cmd.exe /d /c 全自动恢复并导出.bat`。
 6. 对照 `docs/operator-runbook.md` 验证输出。
 7. 若要整理重点群知识库，优先运行 `python build_topic_viewpoint_index.py` 生成话题索引，不要回退为逐条消息摘录。
+8. 若要发布到 GitHub，只从脱敏发布副本推送，不要从含导出产物的工作目录直接推。
 
 ## 后续优先级
 

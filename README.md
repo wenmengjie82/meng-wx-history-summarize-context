@@ -7,6 +7,8 @@
 3. 解密数据库并验证 SQLite 可读性。
 4. 导出指定群聊为 JSONL、CSV 和 TXT。
 5. 生成 Markdown 日报和模板化详细 PDF。
+6. 将重点群聊整理为“话题 -> 成员观点 -> 相关资源”的知识库语料和 PDF。
+7. 每周按增量更新重点群聊索引，避免重复抓取和重复总结。
 
 ## 已验证状态
 
@@ -19,6 +21,14 @@
 - zstd 解码错误：`0`。
 - `2026-06-14` 日报：`144` 条消息，`27` 位参与者。
 - 详细 PDF：`4` 页紧凑版，包含摘要、技巧、热点、资源、金句、QA、排行榜和热度分布。
+
+`2026-06-29` 重点群聊知识库结果：
+
+- 重点群聊：`20/20` 已完成。
+- 话题索引错误块：`0`。
+- PDF：`20/20` 可正常结束并打开。
+- 增量更新：已验证重复 dry-run 为 `new_messages=0`。
+- 定时任务：`MengWechatHistoryWeeklyUpdate`，每周日 `23:00` 运行。
 
 完整成功过程、失败路线和思路转换见
 [docs/retrospective.md](docs/retrospective.md)。
@@ -104,6 +114,8 @@ JSONL 保留完整原始内容；CSV/TXT 使用清洗后的可读内容。
 | `ANTHROPIC_AUTH_TOKEN` | 兼容现有环境的备用密钥 |
 | `ANTHROPIC_BASE_URL` | 兼容现有环境的备用地址 |
 | `WECHAT_SUMMARY_MODEL` | 默认 `deepseek-chat` |
+| `WECHAT_TOPIC_REQUEST_TIMEOUT` | 话题索引 API 请求超时，默认 `120` 秒 |
+| `WECHAT_TOPIC_NETWORK_RETRIES` | 话题索引网络错误重试次数，默认 `2` |
 
 Markdown 摘要接口失败时会生成本地统计报告。详细 PDF 需要可用的模型接口，
 除非已有同日期的详细版内容 JSON。
@@ -117,6 +129,16 @@ Markdown 摘要接口失败时会生成本地统计报告。详细 PDF 需要可
 - [项目复盘](docs/retrospective.md)
 - [交接状态](docs/handoff.md)
 - [变更日志](CHANGELOG.md)
+
+## GitHub 发布副本
+
+已推送脱敏上下文仓库：
+
+```text
+https://github.com/wenmengjie82/meng-wx-history-summarize-context
+```
+
+发布副本只包含源码、文档和必要许可说明；不包含 `all_keys.json`、解密数据库、聊天导出、朋友圈导出、日志、PDF、JSONL、CSV、真实 wxid、真实群 ID 或本机用户名路径。
 
 ## 安全
 

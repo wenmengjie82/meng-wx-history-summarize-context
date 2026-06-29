@@ -20,6 +20,12 @@ flowchart TD
     G --> I["generate_detailed_report.py"]
     H --> J["Markdown 日报"]
     I --> K["详细 PDF"]
+    G --> M["build_priority_chat_corpus.py"]
+    M --> N["知识库语料"]
+    N --> O["build_topic_viewpoint_index.py"]
+    O --> P["话题索引 JSON / MD / PDF"]
+    P --> Q["weekly_incremental_update.py"]
+    Q --> P
 ```
 
 ## 组件
@@ -75,6 +81,41 @@ flowchart TD
 - 设计原则：克制配色（Restrained 策略）、现代简约、内容优先。
 - 可复用同日期内容 JSON，避免重复模型调用。
 
+### 重点群聊知识库
+
+`build_priority_chat_corpus.py`：
+
+- 根据重点群聊清单匹配群 ID 和群名。
+- 过滤明显闲聊、纯表情、确认类短句和系统低信息消息。
+- 保留 AI、营销、跨境、SEO/GEO、工具、问答和资源分享。
+- 从应用消息、文件、网页、飞书/腾讯文档、GitHub 和原始 URL 中抽取资源索引。
+
+`build_topic_viewpoint_index.py`：
+
+- 将语料整理为“话题 -> 成员观点 -> 相关资源”。
+- 成员观点按微信名合并，不逐条复述。
+- 资源挂到对应话题下，并输出 Markdown、JSON 和 PDF。
+- 对模型 JSON 截断和网络失败采用有限重试；资源密集块会继续细分，避免无限递归。
+
+`batch_build_priority_indexes.py` 与 `summarize_priority_progress.py`：
+
+- 批量处理 20 个重点群聊。
+- 生成批处理结果和总进度。
+- 当前基准为 `done=20, pending=0`，全部话题索引错误块为 0。
+
+### 每周增量更新
+
+`weekly_incremental_update.py`：
+
+1. 可先调用 `auto_recover_wechat4.py` 刷新解密数据库。
+2. 读取 `导出的聊天记录/重点群聊/增量更新状态.json`。
+3. 对每个重点群只查询 `create_time` 大于上次处理时间的新消息。
+4. 只把新增有效内容合并到已有的同名知识库语料、话题索引和 PDF。
+5. 无新增时不改动既有群聊内容，也不重复总结旧消息。
+
+Windows 计划任务入口是 `run_weekly_incremental_update.ps1`，任务名
+`MengWechatHistoryWeeklyUpdate`，每周日 23:00 运行。
+
 ## 目录职责
 
 ```text
@@ -83,11 +124,13 @@ archive/research/     已证伪或阶段性研究脚本
 third_party/          外部研究工具源码
 解密后的数据库/       可再生敏感产物
 导出的聊天记录/       可再生敏感产物
+导出的朋友圈/         可再生敏感产物
 ```
 
 ## 安全边界
 
 - passphrase 只从本机日志或显式参数读取，不硬编码。
 - `all_keys.json`、数据库和聊天导出由 `.gitignore` 排除。
+- 发布到 GitHub 的上下文仓库必须使用脱敏副本，不包含真实 wxid、群 ID、聊天正文、导出产物、key 或日志。
 - 日报模型调用会发送目标日期的聊天文本到配置的模型服务。
 - 处理非本人数据前必须确认合法授权。

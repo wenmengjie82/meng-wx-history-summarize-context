@@ -6,6 +6,7 @@
 python --version
 python -m pip install -r requirements.txt
 python -m py_compile auto_recover_wechat4.py export_target_chat.py summarize_daily_chat.py generate_detailed_report.py
+python -m py_compile build_priority_chat_corpus.py build_topic_viewpoint_index.py batch_build_priority_indexes.py weekly_incremental_update.py
 ```
 
 ## 完整冒烟测试
@@ -33,6 +34,8 @@ PDF: ...详细版.pdf
 | `ANTHROPIC_AUTH_TOKEN` | 二选一 | 兼容既有环境 |
 | `ANTHROPIC_BASE_URL` | 否 | 末尾 `/anthropic` 会被自动移除 |
 | `WECHAT_SUMMARY_MODEL` | 否 | 默认 `deepseek-chat` |
+| `WECHAT_TOPIC_REQUEST_TIMEOUT` | 否 | 话题索引 API 请求超时，默认 `120` 秒 |
+| `WECHAT_TOPIC_NETWORK_RETRIES` | 否 | 话题索引网络错误有限重试次数，默认 `2` |
 
 ## 常见故障
 
@@ -89,6 +92,38 @@ python -m pip install -r requirements.txt
 - 详细 PDF 可复用已有内容 JSON；重新生成时需要有效接口。
 - 检查 base URL、token 和 `WECHAT_SUMMARY_MODEL`。
 
+### 话题索引 JSON 失败或超时
+
+- 先设置 `WECHAT_TOPIC_REQUEST_TIMEOUT=120` 和 `WECHAT_TOPIC_NETWORK_RETRIES=2`。
+- 不要重复整群盲跑；优先确认 `build_topic_viewpoint_index.py` 是否会拆分失败块。
+- 资源密集群如果短块仍失败，应继续缩小块或改用资源流索引，不要无限递归重试。
+
+### 每周增量更新
+
+查看计划任务：
+
+```powershell
+schtasks /Query /TN MengWechatHistoryWeeklyUpdate /V /FO LIST
+```
+
+手动 dry-run：
+
+```powershell
+python weekly_incremental_update.py --dry-run --skip-recover --no-ai
+```
+
+真实执行：
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\run_weekly_incremental_update.ps1"
+```
+
+验证点：
+
+- 无新增时输出 `new_messages=0`。
+- `导出的聊天记录/重点群聊/增量更新状态.json` 覆盖 20 个群。
+- 不新增周报或重复索引文件，只覆盖同名既有产物。
+
 ## 验证产物
 
 ```powershell
@@ -96,6 +131,18 @@ python -c "import json,pathlib; p=pathlib.Path('导出的聊天记录/2026 磊�
 ```
 
 当前基准值为 `36410`。
+
+重点群聊进度：
+
+```powershell
+python summarize_priority_progress.py
+```
+
+当前验收信号：
+
+```text
+done=20, pending=0
+```
 
 ## 安全操作
 

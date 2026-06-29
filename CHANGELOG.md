@@ -1,5 +1,30 @@
 # 变更日志
 
+## 2.5.0 - 2026-06-29
+
+### 新增
+
+- 完成 20 个重点群聊的知识库语料、话题索引和 PDF。
+- 新增 `batch_build_priority_indexes.py` 批量处理重点群聊。
+- 新增 `summarize_priority_progress.py` 汇总重点群聊处理状态。
+- 新增 `weekly_incremental_update.py`，按每个群最后处理时间只读取新增消息。
+- 新增 `run_weekly_incremental_update.ps1` 作为 Windows 计划任务入口。
+- 创建定时任务 `MengWechatHistoryWeeklyUpdate`，每周日 23:00 自动增量更新。
+
+### 修复
+
+- 修复话题索引在网络错误时无限递归重试的问题。
+- 针对资源密集块增加继续拆分策略，避免模型 JSON 截断导致错误块残留。
+- 补齐 OpenClaw 群正式命名的知识库语料文件，避免增量脚本找不到基线。
+
+### 验证
+
+- `summarize_priority_progress.py` 输出 `done=20, pending=0`。
+- 20 个 `*_话题索引.json` 错误块合计为 0。
+- 20 个 PDF 均以 `%%EOF` 正常结束。
+- 增量脚本真实执行后再次 dry-run 输出 `new_messages=0`。
+- 已推送脱敏上下文仓库 `wenmengjie82/meng-wx-history-summarize-context`。
+
 ## 2.4.0 - 2026-06-15
 
 ### 设计系统

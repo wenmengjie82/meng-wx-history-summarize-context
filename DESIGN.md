@@ -5,7 +5,7 @@
 
 ### Primary Palette
 - **Navy**: `oklch(0.25 0.02 250)` - 主文本、标题
-- **Blue**: `oklch(0.45 0.12 250)` - 强调、链接、数据
+- **Warm Orange**: `#D97757` - 强调、链接、数据
 - **Slate**: `oklch(0.55 0.01 250)` - 次要文本
 
 ### Accent Colors
@@ -58,7 +58,7 @@
 - Height: 3.5mm
 - Border radius: 1.75mm
 - Track: light gray
-- Fill: brand blue
+- Fill: brand warm orange
 - Label + value on same line
 
 ## Print Considerations
