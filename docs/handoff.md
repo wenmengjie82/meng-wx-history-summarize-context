@@ -1,0 +1,44 @@
+# 交接状态
+
+## 当前可用
+
+- 一键完成密钥恢复、数据库解密、群聊导出、Markdown 日报和详细 PDF。
+- 默认账号、数据目录和目标群已写入脚本默认值。
+- 研究失败过程已收敛到 `docs/retrospective.md`。
+- 旧实验脚本位于 `archive/research/`。
+- 设计系统文档：`PRODUCT.md` 定义产品上下文，`DESIGN.md` 定义配色和组件规范。
+- 重点群聊已支持知识库语料整理：`build_priority_chat_corpus.py` 生成重点群清单和基础语料，`build_topic_viewpoint_index.py` 生成“话题 -> 成员观点 -> 相关资源”的话题索引。
+- 20 个重点群聊的话题索引、知识库语料和 PDF 已完成；`summarize_priority_progress.py` 可刷新总进度。
+- 每周增量更新已接入：`weekly_incremental_update.py` 只读取上次处理后的新增消息，覆盖更新既有群聊产物；`run_weekly_incremental_update.ps1` 是 Windows 计划任务入口。
+- Windows 定时任务：`MengWechatHistoryWeeklyUpdate`，每周日 23:00 运行，日志写入项目根目录 `weekly_incremental_update.log`。
+
+## 当前基准
+
+| 项目 | 基准 |
+|---|---|
+| 微信版本 | 4.1.10.31 |
+| 数据库 | 21 |
+| 解密成功 | 21 |
+| 目标群消息 | 36,410 |
+| 解码错误 | 0 |
+| `2026-06-14` 消息 | 144 |
+| `2026-06-14` 参与者 | 27 |
+| 详细 PDF | 4 页紧凑版 |
+
+## 接手顺序
+
+1. 阅读 `README.md`。
+2. 阅读 `AGENTS.md` 红线。
+3. 阅读 `docs/retrospective.md`，避免重复失败路线。
+4. 运行 `python -m pip install -r requirements.txt`。
+5. 运行 `cmd.exe /d /c 全自动恢复并导出.bat`。
+6. 对照 `docs/operator-runbook.md` 验证输出。
+7. 若要整理重点群知识库，优先运行 `python build_topic_viewpoint_index.py` 生成话题索引，不要回退为逐条消息摘录。
+
+## 后续优先级
+
+1. 为媒体文件增加批量恢复与引用。
+2. 将账号目录、群 ID 和日报模板移入配置文件。
+3. 为导出器增加自动发现群聊及按名称选择。
+4. 为密钥日志缺失场景实现可重复的微信 4.1 hook 捕获流程。
+5. 增加自动化测试夹具，避免依赖真实聊天数据库做单元测试。

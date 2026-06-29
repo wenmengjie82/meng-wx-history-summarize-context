@@ -1,0 +1,125 @@
+# 微信聊天记录全自动恢复、导出与日报
+
+本项目面向微信 PC 版 `4.1.10.31`，可在不操作微信图形界面的情况下完成：
+
+1. 恢复微信 4.1 数据库 passphrase。
+2. 派生并验证每个数据库的独立密钥。
+3. 解密数据库并验证 SQLite 可读性。
+4. 导出指定群聊为 JSONL、CSV 和 TXT。
+5. 生成 Markdown 日报和模板化详细 PDF。
+
+## 已验证状态
+
+`2026-06-15` 端到端回归结果：
+
+- 加密数据库：`21/21` 解密成功。
+- 目标群：`<CHATROOM_ID>@chatroom`，群名 `2026 磊哥出海圈`。
+- 导出消息：`36,410` 条。
+- 消息范围：`2025-08-28 21:39:41` 至 `2026-06-15 00:56:33`。
+- zstd 解码错误：`0`。
+- `2026-06-14` 日报：`144` 条消息，`27` 位参与者。
+- 详细 PDF：`4` 页紧凑版，包含摘要、技巧、热点、资源、金句、QA、排行榜和热度分布。
+
+完整成功过程、失败路线和思路转换见
+[docs/retrospective.md](docs/retrospective.md)。
+
+## 安装
+
+```powershell
+cd "<PROJECT_DIR>"
+python -m pip install -r requirements.txt
+```
+
+依赖：
+
+- Python 3.13
+- PyCryptodome
+- zstandard
+- ReportLab
+
+## 一键运行
+
+```powershell
+cmd.exe /d /c 全自动恢复并导出.bat
+```
+
+批处理依次执行：
+
+1. `auto_recover_wechat4.py`
+2. `export_target_chat.py`
+3. `summarize_daily_chat.py`
+4. `generate_detailed_report.py`
+
+日报脚本未传 `--date` 时，使用运行时北京时间日期减 1 天。
+
+## 单独运行
+
+```powershell
+# 恢复密钥并解密全部数据库
+python auto_recover_wechat4.py
+
+# 导出默认目标群
+python export_target_chat.py
+
+# 生成指定日期 Markdown 日报
+python summarize_daily_chat.py --date 2026-06-14
+
+# 生成指定日期详细 PDF
+python generate_detailed_report.py --date 2026-06-14 --refresh
+```
+
+导出其他群：
+
+```powershell
+python export_target_chat.py --chat "<chatroom-id>@chatroom"
+```
+
+## 输出
+
+```text
+解密后的数据库/
+导出的聊天记录/
+├── 2026 磊哥出海圈.jsonl
+├── 2026 磊哥出海圈.csv
+├── 2026 磊哥出海圈.txt
+├── 2026 磊哥出海圈_导出信息.json
+└── 每日总结/
+    ├── 2026-06-14_2026 磊哥出海圈_总结.md
+    ├── 2026-06-14_2026 磊哥出海圈_元数据.json
+    ├── 2026-06-14_2026 磊哥出海圈_详细版内容.json
+    ├── 2026-06-14_2026 磊哥出海圈_详细版元数据.json
+    └── 群聊日报_2026 磊哥出海圈_2026-06-14_详细版.pdf
+```
+
+JSONL 保留完整原始内容；CSV/TXT 使用清洗后的可读内容。
+
+## 模型配置
+
+摘要脚本支持 DeepSeek OpenAI 兼容接口：
+
+| 环境变量 | 用途 |
+|---|---|
+| `DEEPSEEK_API_KEY` | 首选 API 密钥 |
+| `DEEPSEEK_BASE_URL` | 可选接口地址 |
+| `ANTHROPIC_AUTH_TOKEN` | 兼容现有环境的备用密钥 |
+| `ANTHROPIC_BASE_URL` | 兼容现有环境的备用地址 |
+| `WECHAT_SUMMARY_MODEL` | 默认 `deepseek-chat` |
+
+Markdown 摘要接口失败时会生成本地统计报告。详细 PDF 需要可用的模型接口，
+除非已有同日期的详细版内容 JSON。
+
+## 文档
+
+- [用户指南](docs/user-guide.md)
+- [项目架构](docs/architecture.md)
+- [技术分析](docs/technical-analysis.md)
+- [运维手册](docs/operator-runbook.md)
+- [项目复盘](docs/retrospective.md)
+- [交接状态](docs/handoff.md)
+- [变更日志](CHANGELOG.md)
+
+## 安全
+
+- `all_keys.json`、`wx_key` 日志、解密数据库和聊天导出均为敏感数据。
+- 不得输出、提交或分享完整 passphrase 或数据库密钥。
+- 项目仅用于恢复和分析用户本人有权访问的数据。

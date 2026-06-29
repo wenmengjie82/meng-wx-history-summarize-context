@@ -1,0 +1,89 @@
+# 项目代理说明
+
+## 当前事实
+
+- 项目路径：`<PROJECT_DIR>`
+- 微信版本：标准微信 PC 版 `4.1.10.31`
+- 数据目录：`C:\Users\<YOUR_USER>\Documents\xwechat_files\<WXID_DIR>\db_storage`
+- 默认群 ID：`<CHATROOM_ID>@chatroom`
+- `2026-06-15` 已验证：21/21 数据库解密、36,410 条消息导出、zstd 错误 0。
+
+## 主流程
+
+```text
+wx_key 日志
+  -> auto_recover_wechat4.py
+  -> 解密后的数据库/
+  -> export_target_chat.py
+  -> 导出的聊天记录/*.jsonl|csv|txt
+  -> summarize_daily_chat.py
+  -> generate_detailed_report.py
+```
+
+一键入口：
+
+```powershell
+cmd.exe /d /c 全自动恢复并导出.bat
+```
+
+## 加密事实
+
+- 微信 4.1 缓存的是 32 字节 passphrase，不是可直接用于所有数据库的统一密钥。
+- 每库密钥：
+  `PBKDF2-HMAC-SHA512(passphrase, db_salt, 256000, 32)`。
+- 页面参数：page size 4096、reserve 80、HMAC-SHA512。
+- 必须先用第一页 HMAC 验证密钥，再执行解密。
+
+## 活跃代码
+
+- `auto_recover_wechat4.py`：passphrase 搜索、每库密钥派生、页面解密。
+- `export_target_chat.py`：群表定位、zstd/XML 解析、发言人映射、三格式导出。
+- `summarize_daily_chat.py`：Markdown 日报，接口失败时本地回退。
+- `generate_detailed_report.py`：Anthropic 品牌色调的现代简约 PDF（暖橙色系）。
+- `export_my_moments.py`：从 `sns/sns.db` 导出当前账号自己的朋友圈，输出到 `导出的朋友圈/`。
+- `requirements.txt`：运行依赖。
+- `PRODUCT.md`：产品上下文和用户定义。
+- `DESIGN.md`：配色系统、排版规范和组件标准。
+
+历史失败实验位于 `archive/research/`，仅用于复盘，不得作为当前入口。
+
+## 红线
+
+1. 不输出或提交完整 passphrase、数据库密钥、`all_keys.json`、聊天正文。
+   `导出的朋友圈/` 同样视为敏感导出目录，不提交正文、互动和媒体。
+2. 不重新执行已证伪的 key_info 片段暴力组合。
+3. 不把项目重新描述为“必须手工复制”。
+4. 不把标准微信误写为第三方 xwechat 修改版。
+5. 处理其他账号或设备时，必须重新验证 passphrase 与数据库第一页 HMAC。
+6. 所有处理仅限用户本人有权访问的数据。
+
+## 自动化依赖
+
+- 自动解密依赖本机仍保留可通过当前数据库 HMAC 验证的 `wx_key` 历史 passphrase。
+- AI 摘要会调用已配置的外部模型接口；Markdown 摘要接口失败时自动使用本地统计回退。
+- 详细 PDF 在模型接口不可用时只能复用已有的同日期详细版内容 JSON。
+
+## 思路转换原则
+
+连续失败时先重新检查假设层级：
+
+1. 当前候选是 passphrase 还是最终 enc_key？
+2. 密钥是否需要按数据库 salt 派生？
+3. 是否存在历史 hook 日志，而不是只能依赖当前进程？
+4. 能否用 HMAC 做确定性验证，避免盲试打开数据库？
+
+详细依据见 `docs/retrospective.md`。
+
+## 验证
+
+```powershell
+python -m py_compile auto_recover_wechat4.py export_target_chat.py summarize_daily_chat.py generate_detailed_report.py
+cmd.exe /d /c 全自动恢复并导出.bat
+```
+
+验收信号：
+
+- `derived and verified 21/21 database keys`
+- `decrypted=21, failed=0`
+- `messages=36410, decode_errors=0`
+- 日报与详细 PDF 文件存在且可提取文本。
