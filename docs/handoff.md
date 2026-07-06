@@ -10,7 +10,7 @@
 - 重点群聊已支持知识库语料整理：`build_priority_chat_corpus.py` 生成重点群清单和基础语料，`build_topic_viewpoint_index.py` 生成“话题 -> 成员观点 -> 相关资源”的话题索引。
 - 20 个重点群聊的话题索引、知识库语料和 PDF 已完成；`summarize_priority_progress.py` 可刷新总进度。
 - 每周增量更新已接入：`weekly_incremental_update.py` 只读取上次处理后的新增消息，覆盖更新既有群聊产物；`run_weekly_incremental_update.ps1` 是 Windows 计划任务入口。
-- Windows 定时任务：`MengWechatHistoryWeeklyUpdate`，每周日 23:00 运行，日志写入项目根目录 `weekly_incremental_update.log`。
+- Windows 定时任务：`MengWechatHistoryWeeklyUpdate`，每周一 09:15 运行，日志写入项目根目录 `weekly_incremental_update.log`。
 - 脱敏上下文仓库已推送：`https://github.com/wenmengjie82/meng-wx-history-summarize-context`，提交 `5f3b8ef90c418bc561664c87a01990d9bb41cc56`。
 
 ## 当前基准
@@ -27,7 +27,7 @@
 | 详细 PDF | 4 页紧凑版 |
 | 重点群聊 | 20/20 |
 | 话题索引错误块 | 0 |
-| 定时增量任务 | 每周日 23:00 |
+| 定时增量任务 | 每周一 09:15 |
 
 ## 接手顺序
 

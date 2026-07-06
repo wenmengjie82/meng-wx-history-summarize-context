@@ -28,7 +28,7 @@
 - 话题索引错误块：`0`。
 - PDF：`20/20` 可正常结束并打开。
 - 增量更新：已验证重复 dry-run 为 `new_messages=0`。
-- 定时任务：`MengWechatHistoryWeeklyUpdate`，每周日 `23:00` 运行。
+- 定时任务：`MengWechatHistoryWeeklyUpdate`，每周一 `09:15` 运行。
 
 完整成功过程、失败路线和思路转换见
 [docs/retrospective.md](docs/retrospective.md)。

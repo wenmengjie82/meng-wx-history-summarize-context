@@ -114,7 +114,7 @@ flowchart TD
 5. 无新增时不改动既有群聊内容，也不重复总结旧消息。
 
 Windows 计划任务入口是 `run_weekly_incremental_update.ps1`，任务名
-`MengWechatHistoryWeeklyUpdate`，每周日 23:00 运行。
+`MengWechatHistoryWeeklyUpdate`，每周一 09:15 运行。
 
 ## 目录职责
 

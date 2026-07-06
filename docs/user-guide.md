@@ -94,7 +94,7 @@ python build_topic_viewpoint_index.py --from-index-json "导出的聊天记录/�
 MengWechatHistoryWeeklyUpdate
 ```
 
-运行时间：每周日 23:00。
+运行时间：每周一 09:15。
 
 它会执行：
 
