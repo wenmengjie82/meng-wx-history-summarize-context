@@ -88,15 +88,15 @@ python build_topic_viewpoint_index.py --from-index-json "导出的聊天记录/�
 
 ## 每周自动增量更新
 
-已创建 Windows 定时任务：
+已创建 Codex App 已安排任务：
 
 ```text
-MengWechatHistoryWeeklyUpdate
+微信聊天知识库每周增量更新
 ```
 
 运行时间：每周一 09:15。
 
-它会执行：
+它会在当前项目工作区执行：
 
 ```powershell
 run_weekly_incremental_update.ps1
@@ -122,11 +122,7 @@ python weekly_incremental_update.py --dry-run --skip-recover --no-ai
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\run_weekly_incremental_update.ps1"
 ```
 
-查看计划任务：
-
-```powershell
-schtasks /Query /TN MengWechatHistoryWeeklyUpdate /V /FO LIST
-```
+查看任务：打开 Codex 左侧「已安排」页面，搜索 `微信聊天知识库每周增量更新`。
 
 日志位置：
 

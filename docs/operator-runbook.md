@@ -100,11 +100,7 @@ python -m pip install -r requirements.txt
 
 ### 每周增量更新
 
-查看计划任务：
-
-```powershell
-schtasks /Query /TN MengWechatHistoryWeeklyUpdate /V /FO LIST
-```
+查看计划任务：打开 Codex 左侧「已安排」页面，搜索 `微信聊天知识库每周增量更新`。
 
 手动 dry-run：
 

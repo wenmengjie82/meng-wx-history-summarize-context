@@ -113,8 +113,8 @@ flowchart TD
 4. 只把新增有效内容合并到已有的同名知识库语料、话题索引和 PDF。
 5. 无新增时不改动既有群聊内容，也不重复总结旧消息。
 
-Windows 计划任务入口是 `run_weekly_incremental_update.ps1`，任务名
-`MengWechatHistoryWeeklyUpdate`，每周一 09:15 运行。
+Codex App 已安排任务 `微信聊天知识库每周增量更新` 每周一 09:15 运行，
+并调用 `run_weekly_incremental_update.ps1` 作为本地执行入口。
 
 ## 目录职责
 
