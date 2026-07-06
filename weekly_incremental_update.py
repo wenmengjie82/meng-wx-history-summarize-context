@@ -8,7 +8,7 @@ import sqlite3
 import subprocess
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import build_priority_chat_corpus as corpus_builder
@@ -20,6 +20,8 @@ DEFAULT_PRIORITY_JSON = Path("导出的聊天记录") / "重点群聊" / "重点
 DEFAULT_OUT_DIR = Path("导出的聊天记录") / "重点群聊"
 DEFAULT_DB_ROOT = Path("解密后的数据库")
 DEFAULT_STATE = DEFAULT_OUT_DIR / "增量更新状态.json"
+DEFAULT_RUN_LOG_MD = DEFAULT_OUT_DIR / "增量更新日志.md"
+DEFAULT_RUN_LOG_JSONL = DEFAULT_OUT_DIR / "增量更新日志.jsonl"
 
 
 def safe_group_name(value: str) -> str:
@@ -48,77 +50,225 @@ def write_json(path: Path, payload: object) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def default_until_dt() -> datetime:
+    today_start = datetime.now(exporter.CHINA_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    return today_start - timedelta(seconds=1)
+
+
+def parse_until(value: str | None) -> datetime:
+    if not value:
+        return default_until_dt()
+    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+        try:
+            parsed = datetime.strptime(value, fmt)
+            if fmt == "%Y-%m-%d":
+                parsed = parsed.replace(hour=23, minute=59, second=59)
+            return parsed.replace(tzinfo=exporter.CHINA_TZ)
+        except ValueError:
+            continue
+    raise ValueError("--until must be YYYY-MM-DD or YYYY-MM-DD HH:MM:SS")
+
+
+def md_cell(value: object) -> str:
+    return str(value or "").replace("|", "\\|").replace("\n", " ").strip()
+
+
+def append_run_log(
+    records: list[dict[str, object]],
+    started_at: str,
+    finished_at: str,
+    until_at: str,
+    md_path: Path,
+    jsonl_path: Path,
+) -> None:
+    updated_records = [record for record in records if record.get("status") == "updated"]
+    error_records = [
+        record
+        for record in records
+        if record.get("status") not in {"updated", "no_new_messages"}
+        or int(record.get("decode_errors") or 0)
+        or int(record.get("topic_errors") or 0)
+        or int(record.get("db_errors") or 0)
+    ]
+    summary = {
+        "started_at": started_at,
+        "finished_at": finished_at,
+        "data_until": until_at,
+        "groups_checked": len(records),
+        "groups_updated": len(updated_records),
+        "new_messages": sum(int(record.get("new_messages") or 0) for record in records),
+        "new_effective": sum(int(record.get("new_effective") or 0) for record in records),
+        "new_idle": sum(int(record.get("new_idle") or 0) for record in records),
+        "new_resources": sum(int(record.get("new_resources") or 0) for record in records),
+        "decode_errors": sum(int(record.get("decode_errors") or 0) for record in records),
+        "topic_errors": sum(int(record.get("topic_errors") or 0) for record in records),
+        "db_errors": sum(int(record.get("db_errors") or 0) for record in records),
+        "updated_groups": [
+            {
+                "group": record.get("group"),
+                "new_messages": record.get("new_messages"),
+                "new_effective": record.get("new_effective"),
+                "new_resources": record.get("new_resources"),
+                "first_new_time": record.get("first_new_time"),
+                "last_new_time": record.get("last_new_time"),
+            }
+            for record in updated_records
+        ],
+        "errors": error_records,
+    }
+
+    jsonl_path.parent.mkdir(parents=True, exist_ok=True)
+    with jsonl_path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps(summary, ensure_ascii=False) + "\n")
+
+    md_path.parent.mkdir(parents=True, exist_ok=True)
+    if not md_path.exists():
+        md_path.write_text(
+            "# 重点群聊增量更新日志\n\n"
+            "本日志只记录每次增量任务的统计信息，不包含聊天正文、密钥或个人敏感记录。\n\n",
+            encoding="utf-8",
+        )
+    lines = [
+        f"## {finished_at}",
+        "",
+        f"- 开始时间：{started_at}",
+        f"- 数据截止：{until_at}",
+        f"- 检查群聊：{summary['groups_checked']}",
+        f"- 更新群聊：{summary['groups_updated']}",
+        f"- 新增消息：{summary['new_messages']}",
+        f"- 新增有效消息：{summary['new_effective']}",
+        f"- 过滤闲聊/低信息：{summary['new_idle']}",
+        f"- 新增资源：{summary['new_resources']}",
+        f"- 解码错误：{summary['decode_errors']}",
+        f"- 话题错误块：{summary['topic_errors']}",
+        f"- 数据库跳过/读取错误：{summary['db_errors']}",
+        "",
+    ]
+    if updated_records:
+        lines.extend(["| 群聊 | 新增消息 | 有效消息 | 资源 | 时间范围 |", "|---|---:|---:|---:|---|"])
+        for record in updated_records:
+            time_range = " - ".join(
+                value
+                for value in [str(record.get("first_new_time") or ""), str(record.get("last_new_time") or "")]
+                if value
+            )
+            lines.append(
+                f"| {md_cell(record.get('group'))} | {record.get('new_messages') or 0} | "
+                f"{record.get('new_effective') or 0} | {record.get('new_resources') or 0} | {time_range} |"
+            )
+        lines.append("")
+    else:
+        lines.extend(["- 本次没有新增消息。", ""])
+    if error_records:
+        lines.extend(["### 异常", ""])
+        for record in error_records:
+            lines.append(
+                f"- {record.get('group')}：status={record.get('status')}, "
+                f"decode_errors={record.get('decode_errors') or 0}, "
+                f"topic_errors={record.get('topic_errors') or 0}, "
+                f"db_errors={record.get('db_errors') or 0}"
+            )
+        lines.append("")
+    with md_path.open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write("\n".join(lines) + "\n")
+
+
 def run_recover() -> None:
     command = [sys.executable, "auto_recover_wechat4.py"]
     subprocess.run(command, check=True)
+
+
+def find_message_databases_safe(db_root: Path, table_name: str) -> tuple[list[Path], Counter[str]]:
+    result = []
+    stats: Counter[str] = Counter()
+    for path in sorted((db_root / "message").glob("message_*.db")):
+        try:
+            with sqlite3.connect(path) as conn:
+                exists = conn.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                    (table_name,),
+                ).fetchone()
+        except sqlite3.DatabaseError:
+            stats["db_errors"] += 1
+            stats[f"db_error:{path.name}"] += 1
+            continue
+        if exists:
+            result.append(path)
+    return result, stats
 
 
 def collect_messages_since(
     db_root: Path,
     chat_id: str,
     since_create_time: int,
+    until_create_time: int,
 ) -> tuple[list[dict[str, object]], Counter[str]]:
     table_name = "Msg_" + hashlib.md5(chat_id.encode("utf-8")).hexdigest()
     contact_names, _ = exporter.load_contacts(db_root / "contact/contact.db", chat_id)
-    db_files = exporter.find_message_databases(db_root, table_name)
+    db_files, stats = find_message_databases_safe(db_root, table_name)
     if not db_files:
         raise RuntimeError(f"message table not found: {table_name}")
 
     messages: list[dict[str, object]] = []
-    stats: Counter[str] = Counter()
     query = f"""
         SELECT local_id, server_id, local_type, sort_seq, real_sender_id,
                create_time, status, upload_status, download_status, server_seq,
                message_content, WCDB_CT_message_content
         FROM "{table_name}"
-        WHERE create_time > ?
+        WHERE create_time > ? AND create_time <= ?
     """
     for db_path in db_files:
-        with sqlite3.connect(db_path) as conn:
-            conn.row_factory = sqlite3.Row
-            sender_ids = exporter.load_name2id(conn)
-            for row in conn.execute(query, (since_create_time,)):
-                raw, decode_error = exporter.decode_content(
-                    row["message_content"], int(row["WCDB_CT_message_content"] or 0)
-                )
-                prefix_sender, display_content = exporter.readable_content(
-                    raw, int(row["local_type"] or 0)
-                )
-                mapped_sender = sender_ids.get(int(row["real_sender_id"] or 0), "")
-                sender_username = prefix_sender or mapped_sender
-                if int(row["local_type"] or 0) == 10000 and not prefix_sender:
-                    sender_username = ""
-                sender_name = contact_names.get(sender_username, sender_username or "系统")
-                timestamp = int(row["create_time"] or 0)
-                if decode_error:
-                    stats["decode_errors"] += 1
-                stats[f"type:{int(row['local_type'] or 0)}"] += 1
-                messages.append(
-                    {
-                        "time": datetime.fromtimestamp(timestamp, exporter.CHINA_TZ).strftime(
-                            "%Y-%m-%d %H:%M:%S"
-                        ),
-                        "create_time": timestamp,
-                        "sender_username": sender_username,
-                        "sender_name": sender_name,
-                        "content": display_content,
-                        "raw_content": raw,
-                        "local_type": int(row["local_type"] or 0),
-                        "message_kind": exporter.MESSAGE_KIND.get(
-                            int(row["local_type"] or 0), "其他"
-                        ),
-                        "server_id": int(row["server_id"] or 0),
-                        "server_seq": int(row["server_seq"] or 0),
-                        "sort_seq": int(row["sort_seq"] or 0),
-                        "local_id": int(row["local_id"] or 0),
-                        "real_sender_id": int(row["real_sender_id"] or 0),
-                        "status": int(row["status"] or 0),
-                        "upload_status": int(row["upload_status"] or 0),
-                        "download_status": int(row["download_status"] or 0),
-                        "source_db": db_path.name,
-                        "decode_error": decode_error,
-                    }
-                )
+        try:
+            with sqlite3.connect(db_path) as conn:
+                conn.row_factory = sqlite3.Row
+                sender_ids = exporter.load_name2id(conn)
+                rows = list(conn.execute(query, (since_create_time, until_create_time)))
+        except sqlite3.DatabaseError:
+            stats["db_errors"] += 1
+            stats[f"db_error:{db_path.name}"] += 1
+            continue
+        for row in rows:
+            raw, decode_error = exporter.decode_content(
+                row["message_content"], int(row["WCDB_CT_message_content"] or 0)
+            )
+            prefix_sender, display_content = exporter.readable_content(
+                raw, int(row["local_type"] or 0)
+            )
+            mapped_sender = sender_ids.get(int(row["real_sender_id"] or 0), "")
+            sender_username = prefix_sender or mapped_sender
+            if int(row["local_type"] or 0) == 10000 and not prefix_sender:
+                sender_username = ""
+            sender_name = contact_names.get(sender_username, sender_username or "系统")
+            timestamp = int(row["create_time"] or 0)
+            if decode_error:
+                stats["decode_errors"] += 1
+            stats[f"type:{int(row['local_type'] or 0)}"] += 1
+            messages.append(
+                {
+                    "time": datetime.fromtimestamp(timestamp, exporter.CHINA_TZ).strftime(
+                        "%Y-%m-%d %H:%M:%S"
+                    ),
+                    "create_time": timestamp,
+                    "sender_username": sender_username,
+                    "sender_name": sender_name,
+                    "content": display_content,
+                    "raw_content": raw,
+                    "local_type": int(row["local_type"] or 0),
+                    "message_kind": exporter.MESSAGE_KIND.get(
+                        int(row["local_type"] or 0), "其他"
+                    ),
+                    "server_id": int(row["server_id"] or 0),
+                    "server_seq": int(row["server_seq"] or 0),
+                    "sort_seq": int(row["sort_seq"] or 0),
+                    "local_id": int(row["local_id"] or 0),
+                    "real_sender_id": int(row["real_sender_id"] or 0),
+                    "status": int(row["status"] or 0),
+                    "upload_status": int(row["upload_status"] or 0),
+                    "download_status": int(row["download_status"] or 0),
+                    "source_db": db_path.name,
+                    "decode_error": decode_error,
+                }
+            )
 
     messages.sort(
         key=lambda item: (
@@ -338,6 +488,8 @@ def process_group(
     state: dict[str, object],
     dry_run: bool,
     use_ai: bool,
+    until_create_time: int,
+    until_at: str,
 ) -> dict[str, object]:
     group_name = str(row.get("wanted_name") or row.get("name") or "")
     chat_id = str(row.get("chat_id") or "")
@@ -357,14 +509,35 @@ def process_group(
     groups_state = state.setdefault("groups", {})
     group_state = groups_state.get(chat_id) or {}
     since = int(group_state.get("last_create_time") or infer_last_create_time(corpus, topic_index))
-    new_messages, stats = collect_messages_since(db_root, chat_id, since)
+    try:
+        new_messages, stats = collect_messages_since(db_root, chat_id, since, until_create_time)
+    except RuntimeError as exc:
+        return {
+            "group": group_name,
+            "chat_id": chat_id,
+            "status": "skipped_message_table_missing",
+            "error": str(exc),
+            "since_create_time": since,
+            "until_create_time": until_create_time,
+            "data_until": until_at,
+        }
     if not new_messages:
         groups_state[chat_id] = {
             "group_name": group_name,
             "last_create_time": since,
+            "checked_until_create_time": until_create_time,
+            "checked_until_time": until_at,
             "checked_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         }
-        return {"group": group_name, "chat_id": chat_id, "status": "no_new_messages", "since_create_time": since}
+        return {
+            "group": group_name,
+            "chat_id": chat_id,
+            "status": "no_new_messages",
+            "since_create_time": since,
+            "until_create_time": until_create_time,
+            "data_until": until_at,
+            "db_errors": int(stats.get("db_errors") or 0),
+        }
     if dry_run:
         effective, resources, idle = rows_to_corpus_items(new_messages)
         return {
@@ -377,6 +550,8 @@ def process_group(
             "new_resources": len(resources),
             "first_new_time": new_messages[0].get("time"),
             "last_new_time": new_messages[-1].get("time"),
+            "data_until": until_at,
+            "db_errors": int(stats.get("db_errors") or 0),
         }
 
     merged_corpus, delta_corpus = merge_corpus(corpus, new_messages)
@@ -396,6 +571,8 @@ def process_group(
         "group_name": group_name,
         "last_create_time": max(int(item.get("create_time") or 0) for item in new_messages),
         "last_message_time": new_messages[-1].get("time"),
+        "checked_until_create_time": until_create_time,
+        "checked_until_time": until_at,
         "updated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
     }
     return {
@@ -408,8 +585,10 @@ def process_group(
         "new_resources": int(delta_corpus.get("resource_count") or 0),
         "decode_errors": int(stats.get("decode_errors") or 0),
         "topic_errors": len(merged_topic.get("errors") or []),
+        "db_errors": int(stats.get("db_errors") or 0),
         "first_new_time": new_messages[0].get("time"),
         "last_new_time": new_messages[-1].get("time"),
+        "data_until": until_at,
     }
 
 
@@ -422,28 +601,51 @@ def main() -> None:
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument("--db-root", type=Path, default=DEFAULT_DB_ROOT)
     parser.add_argument("--state", type=Path, default=DEFAULT_STATE)
+    parser.add_argument("--run-log-md", type=Path, default=DEFAULT_RUN_LOG_MD)
+    parser.add_argument("--run-log-jsonl", type=Path, default=DEFAULT_RUN_LOG_JSONL)
+    parser.add_argument("--until", help="Only process messages up to this China-time date/datetime. Default: yesterday 23:59:59.")
     parser.add_argument("--skip-recover", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--no-ai", action="store_true")
     args = parser.parse_args()
 
+    started_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    until_dt = parse_until(args.until)
+    until_create_time = int(until_dt.timestamp())
+    until_at = until_dt.strftime("%Y-%m-%d %H:%M:%S")
     if not args.skip_recover and not args.dry_run:
         run_recover()
     rows = [row for row in json.loads(args.priority_json.read_text(encoding="utf-8")) if row.get("matched") and row.get("chat_id")]
     state = load_json(args.state, {"created_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "groups": {}})
     records = []
     for row in rows:
-        record = process_group(row, args.db_root, args.out_dir, state, args.dry_run, use_ai=not args.no_ai)
+        record = process_group(
+            row,
+            args.db_root,
+            args.out_dir,
+            state,
+            args.dry_run,
+            use_ai=not args.no_ai,
+            until_create_time=until_create_time,
+            until_at=until_at,
+        )
         records.append(record)
         print(json.dumps(record, ensure_ascii=False))
     if not args.dry_run:
-        state["last_run_at"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        finished_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        state["last_run_at"] = finished_at
+        state["last_data_until"] = until_at
         write_json(args.state, state)
+        append_run_log(records, started_at, finished_at, until_at, args.run_log_md, args.run_log_jsonl)
         subprocess.run([sys.executable, "summarize_priority_progress.py"], check=False)
     updated = sum(1 for record in records if record.get("status") == "updated")
     new_messages = sum(int(record.get("new_messages") or 0) for record in records)
-    print(f"[DONE] groups={len(records)}, updated={updated}, new_messages={new_messages}, dry_run={args.dry_run}")
+    print(
+        f"[DONE] groups={len(records)}, updated={updated}, new_messages={new_messages}, "
+        f"data_until={until_at}, dry_run={args.dry_run}"
+    )
 
 
 if __name__ == "__main__":
     main()
+

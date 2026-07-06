@@ -27,11 +27,12 @@
 - 重点群聊：`20/20` 已完成。
 - 话题索引错误块：`0`。
 - PDF：`20/20` 可正常结束并打开。
-- 增量更新：已验证重复 dry-run 为 `new_messages=0`。
+- 增量更新：默认只更新到运行日前一天 23:59:59，并追加每次更新复盘日志。
 - Codex 已安排任务：`微信聊天知识库每周增量更新`，每周一 `09:15` 运行。
 
 完整成功过程、失败路线和思路转换见
 [docs/retrospective.md](docs/retrospective.md)。
+增量任务故障复盘见 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。
 
 ## 安装
 
@@ -145,3 +146,4 @@ https://github.com/wenmengjie82/meng-wx-history-summarize-context
 - `all_keys.json`、`wx_key` 日志、解密数据库和聊天导出均为敏感数据。
 - 不得输出、提交或分享完整 passphrase 或数据库密钥。
 - 项目仅用于恢复和分析用户本人有权访问的数据。
+

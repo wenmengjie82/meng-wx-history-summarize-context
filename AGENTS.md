@@ -53,7 +53,7 @@ cmd.exe /d /c 全自动恢复并导出.bat
 - `build_topic_viewpoint_index.py`：话题索引、成员观点、资源挂接和 PDF 渲染。
 - `batch_build_priority_indexes.py`：重点群聊批处理入口，支持按群筛选和刷新索引。
 - `summarize_priority_progress.py`：汇总 20 个重点群聊处理进度。
-- `weekly_incremental_update.py`：按 `create_time` 只读取新增消息并覆盖更新既有产物。
+- `weekly_incremental_update.py`：按 `create_time` 只读取新增消息，默认截止到运行日前一天 23:59:59，覆盖更新既有产物，并追加每次更新复盘日志。
 - `run_weekly_incremental_update.ps1`：Codex 已安排任务调用的本地执行入口。
 - `requirements.txt`：运行依赖。
 - `PRODUCT.md`：产品上下文和用户定义。
@@ -77,7 +77,7 @@ cmd.exe /d /c 全自动恢复并导出.bat
 - AI 摘要会调用已配置的外部模型接口；Markdown 摘要接口失败时自动使用本地统计回退。
 - 详细 PDF 在模型接口不可用时只能复用已有的同日期详细版内容 JSON。
 - 话题索引使用 `WECHAT_TOPIC_REQUEST_TIMEOUT` 和 `WECHAT_TOPIC_NETWORK_RETRIES` 控制网络超时与有限重试。
-- 每周增量任务由 Codex App 已安排任务 `微信聊天知识库每周增量更新` 调度，默认每周一 09:15 运行，状态文件为 `导出的聊天记录/重点群聊/增量更新状态.json`。
+- 每周增量任务由 Codex App 已安排任务 `微信聊天知识库每周增量更新` 调度，默认每周一 09:15 运行，状态文件为 `导出的聊天记录/重点群聊/增量更新状态.json`，累积日志为 `增量更新日志.md` 和 `增量更新日志.jsonl`。
 
 ## 思路转换原则
 
@@ -106,4 +106,5 @@ cmd.exe /d /c 全自动恢复并导出.bat
 - 日报与详细 PDF 文件存在且可提取文本。
 - `summarize_priority_progress.py` 输出 `done=20, pending=0`。
 - 全部 `*_话题索引.json` 的 `errors` 数为 0，PDF 文件以 `%%EOF` 结束。
-- `weekly_incremental_update.py --dry-run --skip-recover --no-ai` 在无新增时输出 `new_messages=0`。
+- `weekly_incremental_update.py --dry-run --skip-recover --no-ai` 在无新增时输出 `new_messages=0`，并显示 `data_until` 为运行日前一天 23:59:59。
+

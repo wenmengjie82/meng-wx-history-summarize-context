@@ -106,7 +106,7 @@ run_weekly_incremental_update.ps1
 
 1. 刷新解密后的微信数据库。
 2. 读取 `增量更新状态.json` 里每个重点群最后处理到的时间。
-3. 只查询该时间之后的新消息。
+3. 只查询该时间之后、运行日前一天 23:59:59 之前的新消息。例如 7 月 6 日运行时，只更新到 7 月 5 日结束。
 4. 过滤闲聊后，只把新增内容合并到已有的同名知识库语料、话题索引和 PDF。
 5. 没有新增消息时，不重复总结既有聊天内容。
 
@@ -130,6 +130,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\run_weekly_incrementa
 weekly_incremental_update.log
 ```
 
+这份日志是最近一次运行的原始命令日志，会被下一次执行覆盖。
+
+每次更新的累积复盘日志：
+
+```text
+导出的聊天记录/重点群聊/增量更新日志.md
+导出的聊天记录/重点群聊/增量更新日志.jsonl
+```
+
+累积日志只记录执行时间、数据截止时间、检查群数、新增消息数、有效消息数、资源数、错误数和更新群聊清单，不记录聊天正文、密钥或个人敏感记录。
+
 状态文件：
 
 ```text
@@ -143,3 +154,4 @@ weekly_incremental_update.log
 - 不要将导出目录、`all_keys.json` 或 `wx_key` 日志共享给无关人员。
 
 故障处理见 [operator-runbook.md](operator-runbook.md)。
+
