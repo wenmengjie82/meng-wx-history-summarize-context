@@ -47,6 +47,7 @@
 ```powershell
 cd "<PROJECT_DIR>"
 python -m pip install -r requirements.txt
+powershell -ExecutionPolicy Bypass -File .\setup_optional_tools.ps1
 ```
 
 复制统一配置模板并填写本机账号、群聊和目录：
@@ -56,6 +57,7 @@ Copy-Item .\wechat_history.config.example.json .\wechat_history.config.json
 ```
 
 真实配置不会进入 Git，API key 和数据库 passphrase 不得写入配置文件。
+可选工具脚本会从上游仓库安装固定提交版本的图片解码器；验证过的 `wx_key.dll` 与 MIT 许可证以最小运行时形式封存在 `vendor/wx-key-runtime/`。
 
 依赖：
 

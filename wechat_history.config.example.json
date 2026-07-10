@@ -24,7 +24,7 @@
     "media_output_dir": "导出的媒体",
     "runtime_status_dir": "运行状态",
     "context_repo": "../meng-wx-history-summarize-context-publish",
-    "wx_key_dll": "third_party/wx_key/assets/dll/wx_key.dll"
+    "wx_key_dll": "vendor/wx-key-runtime/wx_key.dll"
   },
   "model": {
     "provider": "deepseek",

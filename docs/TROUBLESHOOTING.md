@@ -23,3 +23,11 @@
 - 修复：默认只比较本地 HEAD 与 `origin/main` 缓存；仅在人工核验时显式传 `--check-remote`。
 - 验证：默认健康检查无需联网即可完成并返回备份状态。
 - 预防：定时任务使用默认模式，远端实时核对放在人工发布或巡检流程中。
+
+## 可选工具脚本误报安装成功
+
+- 症状：上游仓库已强制改写历史，`git checkout <旧提交>` 报错，但 PowerShell 脚本仍继续打印安装成功。
+- 原因：Windows PowerShell 的 `$ErrorActionPreference = "Stop"` 不会自动把原生 `git.exe` 的非零退出码变成异常。
+- 修复：每次 `git clone` 和 `git checkout` 后显式检查 `$LASTEXITCODE`；不可再获取的 `wx_key.dll` 改为连同许可证和 SHA-256 最小化封存。
+- 验证：媒体解码依赖可从固定公开提交安装；hook DLL 的五个导出函数和文件哈希均可核对。
+- 预防：所有 PowerShell 原生 CLI 调用都必须检查 `$LASTEXITCODE`，不能只依赖 `$ErrorActionPreference`。

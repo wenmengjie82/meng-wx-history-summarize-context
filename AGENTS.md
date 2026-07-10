@@ -8,7 +8,7 @@
 - 默认群 ID：`<CHATROOM_ID>@chatroom`
 - `2026-06-15` 已验证：21/21 数据库解密、36,410 条消息导出、zstd 错误 0。
 - `2026-06-29` 已验证：20/20 重点群聊话题索引完成、错误块 0、PDF 完整。
-- `2026-07-11` 已验证：统一配置接入、第一方测试 9/9、健康检查 `overall=ok`、媒体 dry-run 图片 80,471/语音 5,890。
+- `2026-07-11` 已验证：统一配置接入、第一方测试 10/10、健康检查 `overall=ok`、媒体 dry-run 图片 80,471/语音 5,890。
 - GitHub 脱敏上下文仓库：`https://github.com/wenmengjie82/meng-wx-history-summarize-context`。
 
 ## 主流程

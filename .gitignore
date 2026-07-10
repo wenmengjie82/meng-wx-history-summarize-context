@@ -5,6 +5,8 @@ wechat_history.config.json
 导出的朋友圈/
 导出的媒体/
 运行状态/
+third_party/wechat-decrypt/
+third_party/wx_key/
 *.db
 *.db-wal
 *.db-shm

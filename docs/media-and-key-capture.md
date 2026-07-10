@@ -1,5 +1,13 @@
 # 媒体批量恢复与 wx_key 捕获
 
+首次使用前安装固定版本的可选工具：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup_optional_tools.ps1
+```
+
+脚本从上游仓库安装固定提交的 `wechat-decrypt`，已有本地版本时只核对提交，不覆盖本地修改。验证过的 `wx_key.dll` 已与 MIT 许可证和 SHA-256 一起封存在 `vendor/wx-key-runtime/`，避免上游历史改写后无法恢复。
+
 ## 1、媒体候选预演
 
 先只统计，不写媒体文件：
@@ -46,7 +54,7 @@ python recover_media.py --kind voices
 
 ## 4、缺失历史 wx_key 时捕获
 
-前提：Windows x64、标准微信 PC 4.x、用户本人有权访问的数据。默认使用项目内 `third_party/wx_key/assets/dll/wx_key.dll`。
+前提：Windows x64、标准微信 PC 4.x、用户本人有权访问的数据。默认使用项目内 `vendor/wx-key-runtime/wx_key.dll`。
 
 ```powershell
 python capture_wx_key.py

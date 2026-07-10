@@ -9,6 +9,7 @@
 - 增加 `health_check.py` 与 PowerShell 入口，统一检查增量、索引、PDF 和 Git 备份。
 - 增加 `recover_media.py`，支持微信图片与多分片语音的批量恢复和 dry-run。
 - 增加 `capture_wx_key.py`，通过 `wx_key.dll` 捕获候选并先用数据库 HMAC 验证。
+- 增加 `setup_optional_tools.ps1` 安装固定提交的媒体解码器；最小化封存已验证 `wx_key.dll`、MIT 许可证和 SHA-256。
 
 ### 修复
 
@@ -18,7 +19,7 @@
 
 ### 验证
 
-- 第一方测试 `9/9` 通过。
+- 第一方测试 `10/10` 通过，其中包含合成 V2 图片的真实 AES 批量解密。
 - 健康检查输出 `overall=ok`、数据库 `21/21`、重点群 `20/20`、PDF `20/20`。
 - 媒体 dry-run：V2 图片候选 `80,471`、语音 `5,890`、数据库错误 `0`。
 
