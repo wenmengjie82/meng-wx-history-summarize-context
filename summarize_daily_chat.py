@@ -10,8 +10,12 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from project_config import apply_model_environment, load_project_config, resolve_path
 
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "每日总结"
+_CONFIG = load_project_config()
+apply_model_environment(_CONFIG)
+DEFAULT_EXPORT_DIR = resolve_path(_CONFIG, "paths.chat_exports_dir")
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.daily_summary_dir")
 CHINA_TZ = timezone(timedelta(hours=8))
 
 
@@ -299,7 +303,7 @@ def main() -> None:
     parser.add_argument("--no-ai", action="store_true")
     args = parser.parse_args()
 
-    input_path = args.input or find_latest_jsonl(Path("导出的聊天记录"))
+    input_path = args.input or find_latest_jsonl(DEFAULT_EXPORT_DIR)
     target_date = args.date or str(datetime.now(CHINA_TZ).date() - timedelta(days=1))
     group_name = input_path.stem
     messages = load_messages(input_path, target_date)

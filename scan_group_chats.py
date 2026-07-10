@@ -11,9 +11,12 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from project_config import load_project_config, resolve_path
 
-DEFAULT_DB_ROOT = Path("解密后的数据库")
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "群聊扫描"
+
+_CONFIG = load_project_config()
+DEFAULT_DB_ROOT = resolve_path(_CONFIG, "paths.decrypted_dir")
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.group_scan_dir")
 CHINA_TZ = timezone(timedelta(hours=8))
 
 

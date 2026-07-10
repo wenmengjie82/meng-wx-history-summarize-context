@@ -2,6 +2,14 @@
 
 ## 环境检查
 
+先确认本机统一配置存在且健康：
+
+```powershell
+python health_check.py
+```
+
+配置模板为 `wechat_history.config.example.json`，真实文件为 `wechat_history.config.json`，后者不得提交。
+
 ```powershell
 python --version
 python -m pip install -r requirements.txt
@@ -122,6 +130,24 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\run_weekly_incrementa
 - `导出的聊天记录/重点群聊/增量更新日志.md` 和 `导出的聊天记录/重点群聊/增量更新日志.jsonl` 会在真实运行时追加本次统计。
 - 累积更新日志不得包含聊天正文、密钥、完整数据库路径或个人敏感记录。
 - 不新增周报或重复索引文件，只覆盖同名既有产物。
+
+### 媒体批量恢复
+
+先预演真实缓存数量：
+
+```powershell
+python recover_media.py --kind all --dry-run
+```
+
+图片正式恢复需要 `WECHAT_IMAGE_AES_KEY` 已由 `a-login` 或当前进程环境提供；语音正式恢复需要可选依赖 `silk-python`。
+
+### 历史 wx_key 日志缺失
+
+```powershell
+python capture_wx_key.py
+```
+
+该入口会连接现有标准微信进程，捕获候选后先做当前数据库 HMAC 验证，再直接恢复。若只想验证捕获链路，使用 `--capture-only`。不应把捕获值复制到命令行、文档或 Git。
 
 ## 验证产物
 

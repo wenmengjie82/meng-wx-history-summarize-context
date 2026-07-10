@@ -22,13 +22,12 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+from project_config import apply_model_environment, load_project_config, resolve_path
 
-DEFAULT_INPUT = (
-    Path("导出的聊天记录")
-    / "重点群聊"
-    / "【AI】孟健-OpenClaw实践者社区_知识库语料样例.json"
-)
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "重点群聊"
+_CONFIG = load_project_config()
+apply_model_environment(_CONFIG)
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.priority_dir")
+DEFAULT_INPUT = DEFAULT_OUT_DIR / "【AI】孟健-OpenClaw实践者社区_知识库语料样例.json"
 
 NAVY = colors.HexColor("#1F1F1F")
 ACCENT = colors.HexColor("#D97757")

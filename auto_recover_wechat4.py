@@ -12,6 +12,8 @@ from pathlib import Path
 
 from Crypto.Cipher import AES
 
+from project_config import load_project_config, resolve_path
+
 
 PAGE_SIZE = 4096
 KEY_SIZE = 32
@@ -21,12 +23,11 @@ HMAC_SIZE = 64
 RESERVE_SIZE = 80
 SQLITE_HEADER = b"SQLite format 3\x00"
 
-DEFAULT_DB_DIR = Path(
-    r"C:\Users\<YOUR_USER>\Documents\xwechat_files\<WXID_DIR>\db_storage"
-)
-DEFAULT_WX_KEY_LOG = Path.home() / "AppData" / "Roaming" / "wx_key" / "app.log"
-DEFAULT_KEYS_FILE = Path("all_keys.json")
-DEFAULT_DECRYPTED_DIR = Path("解密后的数据库")
+_CONFIG = load_project_config()
+DEFAULT_DB_DIR = resolve_path(_CONFIG, "account.database_dir")
+DEFAULT_WX_KEY_LOG = resolve_path(_CONFIG, "paths.wx_key_log")
+DEFAULT_KEYS_FILE = resolve_path(_CONFIG, "paths.keys_file")
+DEFAULT_DECRYPTED_DIR = resolve_path(_CONFIG, "paths.decrypted_dir")
 
 
 def verify_enc_key(enc_key: bytes, page1: bytes) -> bool:
@@ -81,23 +82,27 @@ def collect_databases(db_dir: Path) -> list[Path]:
     return sorted(result, key=lambda item: str(item).lower())
 
 
-def select_passphrase(candidates: list[bytes], db_files: list[Path]) -> bytes:
-    pages = []
+def find_verifying_database(candidate: bytes, db_files: list[Path]) -> Path | None:
     for db_path in db_files:
         with db_path.open("rb") as handle:
             page1 = handle.read(PAGE_SIZE)
-        if len(page1) == PAGE_SIZE:
-            pages.append((db_path, page1))
+        if len(page1) != PAGE_SIZE:
+            continue
+        enc_key = derive_enc_key(candidate, page1)
+        if verify_enc_key(enc_key, page1):
+            return db_path
+    return None
 
+
+def select_passphrase(candidates: list[bytes], db_files: list[Path]) -> bytes:
     for candidate in candidates:
-        for db_path, page1 in pages:
-            enc_key = derive_enc_key(candidate, page1)
-            if verify_enc_key(enc_key, page1):
-                print(
-                    f"[OK] passphrase verified on {db_path.name}; "
-                    f"prefix={candidate.hex()[:8]}..."
-                )
-                return candidate
+        db_path = find_verifying_database(candidate, db_files)
+        if db_path:
+            print(
+                f"[OK] passphrase verified on {db_path.name}; "
+                f"prefix={candidate.hex()[:8]}..."
+            )
+            return candidate
 
     raise RuntimeError("no cached wx_key passphrase verified against current databases")
 
@@ -196,6 +201,31 @@ def decrypt_all(db_dir: Path, out_dir: Path, key_map: dict) -> tuple[int, int]:
     return success, failed
 
 
+def recover_with_passphrase(
+    passphrase: bytes,
+    db_dir: Path,
+    keys_file: Path,
+    out_dir: Path,
+    *,
+    derive_only: bool = False,
+) -> tuple[int, int, int]:
+    """用内存中的 passphrase 派生并可选解密，绝不打印 passphrase。"""
+    db_files = collect_databases(db_dir)
+    if not db_files:
+        raise RuntimeError(f"no encrypted databases found under {db_dir}")
+    if not find_verifying_database(passphrase, db_files):
+        raise RuntimeError("captured passphrase did not verify against current databases")
+    key_map = build_key_map(passphrase, db_dir, db_files)
+    keys_file.parent.mkdir(parents=True, exist_ok=True)
+    keys_file.write_text(
+        json.dumps(key_map, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    if derive_only:
+        return len(db_files), 0, 0
+    success, failed = decrypt_all(db_dir, out_dir, key_map)
+    return len(db_files), success, failed
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Recover WeChat 4.1 database keys from cached wx_key logs and decrypt databases."
@@ -222,6 +252,7 @@ def main() -> None:
 
     passphrase = select_passphrase(passphrases, db_files)
     key_map = build_key_map(passphrase, db_dir, db_files)
+    args.keys_file.parent.mkdir(parents=True, exist_ok=True)
     args.keys_file.write_text(
         json.dumps(key_map, ensure_ascii=False, indent=2), encoding="utf-8"
     )

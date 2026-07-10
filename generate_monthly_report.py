@@ -27,8 +27,12 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from project_config import apply_model_environment, load_project_config, resolve_path
 
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "月报"
+_CONFIG = load_project_config()
+apply_model_environment(_CONFIG)
+DEFAULT_EXPORT_DIR = resolve_path(_CONFIG, "paths.chat_exports_dir")
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.monthly_report_dir")
 CHINA_TZ = timezone(timedelta(hours=8))
 
 NAVY = colors.HexColor("#26313F")
@@ -998,7 +1002,7 @@ def build_pdf(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a WeChat monthly PDF report.")
     parser.add_argument("--input", type=Path)
-    parser.add_argument("--input-dir", type=Path, default=Path("导出的聊天记录"))
+    parser.add_argument("--input-dir", type=Path, default=DEFAULT_EXPORT_DIR)
     parser.add_argument("--month", required=True, help="YYYY-MM")
     parser.add_argument("--group", default="")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)

@@ -3,12 +3,15 @@
 ## 首次运行
 
 ```powershell
-cd "<PROJECT_DIR>"
+cd "D:\Agent-Project\claude-project\test_wechat_history_summarize"
 python -m pip install -r requirements.txt
+Copy-Item .\wechat_history.config.example.json .\wechat_history.config.json
+notepad .\wechat_history.config.json
+python health_check.py
 cmd.exe /d /c 全自动恢复并导出.bat
 ```
 
-不需要打开聊天窗口、滚动记录或复制粘贴。
+先在统一配置中填写本机账号目录、默认群和重点群。API key、图片 key、passphrase 不写入配置。不需要打开聊天窗口、滚动记录或复制粘贴。
 
 ## 运行结果
 
@@ -41,7 +44,7 @@ python generate_detailed_report.py --date 2026-06-14 --refresh
 先获取群 ID，然后运行：
 
 ```powershell
-python export_target_chat.py --chat "<CHATROOM_ID>@chatroom"
+python export_target_chat.py --chat "123456789@chatroom"
 ```
 
 导出器会自动计算消息表 MD5，并从联系人库读取群名。
@@ -154,4 +157,3 @@ weekly_incremental_update.log
 - 不要将导出目录、`all_keys.json` 或 `wx_key` 日志共享给无关人员。
 
 故障处理见 [operator-runbook.md](operator-runbook.md)。
-

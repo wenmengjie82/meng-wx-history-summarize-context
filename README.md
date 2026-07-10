@@ -30,6 +30,14 @@
 - 增量更新：默认只更新到运行日前一天 23:59:59，并追加每次更新复盘日志。
 - Codex 已安排任务：`微信聊天知识库每周增量更新`，每周一 `09:15` 运行。
 
+`2026-07-11` 工程化回归结果：
+
+- 统一配置接管账号、目录、群聊、模型和媒体参数。
+- 合成 SQLite 测试覆盖增量边界、损坏分片、无新增幂等和日志格式。
+- `health_check.py` 一次检查数据库、20/20 索引、错误块、PDF、增量时效和 GitHub 备份。
+- `recover_media.py` 真实 dry-run 识别 V2 图片 `80,471`、语音 `5,890`，数据库错误 `0`。
+- `capture_wx_key.py` 支持历史日志缺失时通过 DLL hook 捕获，并先做数据库 HMAC 验证。
+
 完整成功过程、失败路线和思路转换见
 [docs/retrospective.md](docs/retrospective.md)。
 增量任务故障复盘见 [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md)。
@@ -40,6 +48,14 @@
 cd "<PROJECT_DIR>"
 python -m pip install -r requirements.txt
 ```
+
+复制统一配置模板并填写本机账号、群聊和目录：
+
+```powershell
+Copy-Item .\wechat_history.config.example.json .\wechat_history.config.json
+```
+
+真实配置不会进入 Git，API key 和数据库 passphrase 不得写入配置文件。
 
 依赖：
 
@@ -77,6 +93,15 @@ python summarize_daily_chat.py --date 2026-06-14
 
 # 生成指定日期详细 PDF
 python generate_detailed_report.py --date 2026-06-14 --refresh
+
+# 检查整个项目健康状态
+python health_check.py
+
+# 预演媒体批量恢复
+python recover_media.py --kind all --dry-run
+
+# 历史 wx_key 缺失时捕获并立即验证/恢复
+python capture_wx_key.py
 ```
 
 导出其他群：
@@ -129,6 +154,8 @@ Markdown 摘要接口失败时会生成本地统计报告。详细 PDF 需要可
 - [运维手册](docs/operator-runbook.md)
 - [项目复盘](docs/retrospective.md)
 - [交接状态](docs/handoff.md)
+- [统一配置与健康检查](docs/configuration-and-health.md)
+- [媒体批量恢复与 wx_key 捕获](docs/media-and-key-capture.md)
 - [变更日志](CHANGELOG.md)
 
 ## GitHub 发布副本

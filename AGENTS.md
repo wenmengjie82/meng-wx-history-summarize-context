@@ -8,6 +8,7 @@
 - 默认群 ID：`<CHATROOM_ID>@chatroom`
 - `2026-06-15` 已验证：21/21 数据库解密、36,410 条消息导出、zstd 错误 0。
 - `2026-06-29` 已验证：20/20 重点群聊话题索引完成、错误块 0、PDF 完整。
+- `2026-07-11` 已验证：统一配置接入、第一方测试 9/9、健康检查 `overall=ok`、媒体 dry-run 图片 80,471/语音 5,890。
 - GitHub 脱敏上下文仓库：`https://github.com/wenmengjie82/meng-wx-history-summarize-context`。
 
 ## 主流程
@@ -54,6 +55,10 @@ cmd.exe /d /c 全自动恢复并导出.bat
 - `batch_build_priority_indexes.py`：重点群聊批处理入口，支持按群筛选和刷新索引。
 - `summarize_priority_progress.py`：汇总 20 个重点群聊处理进度。
 - `weekly_incremental_update.py`：按 `create_time` 只读取新增消息，默认截止到运行日前一天 23:59:59，覆盖更新既有产物，并追加每次更新复盘日志。
+- `project_config.py`：统一加载账号、数据库目录、群聊、模型、媒体和运行路径配置。
+- `health_check.py`：检查数据库、20/20 索引、错误块、PDF、增量时效和脱敏 Git 备份。
+- `recover_media.py`：批量恢复图片与多分片语音，支持 dry-run、幂等跳过和失败隔离。
+- `capture_wx_key.py`：历史日志缺失时复用 `wx_key.dll` 捕获候选，先经数据库 HMAC 验证再恢复。
 - `run_weekly_incremental_update.ps1`：Codex 已安排任务调用的本地执行入口。
 - `requirements.txt`：运行依赖。
 - `PRODUCT.md`：产品上下文和用户定义。
@@ -95,6 +100,9 @@ cmd.exe /d /c 全自动恢复并导出.bat
 ```powershell
 python -m py_compile auto_recover_wechat4.py export_target_chat.py summarize_daily_chat.py generate_detailed_report.py
 python -m py_compile build_priority_chat_corpus.py build_topic_viewpoint_index.py batch_build_priority_indexes.py weekly_incremental_update.py
+python -m unittest discover -s tests -v
+python health_check.py
+python recover_media.py --kind all --dry-run
 cmd.exe /d /c 全自动恢复并导出.bat
 ```
 
@@ -107,4 +115,5 @@ cmd.exe /d /c 全自动恢复并导出.bat
 - `summarize_priority_progress.py` 输出 `done=20, pending=0`。
 - 全部 `*_话题索引.json` 的 `errors` 数为 0，PDF 文件以 `%%EOF` 结束。
 - `weekly_incremental_update.py --dry-run --skip-recover --no-ai` 在无新增时输出 `new_messages=0`，并显示 `data_until` 为运行日前一天 23:59:59。
+- 第一方合成数据库测试全部通过，健康检查输出 `overall=ok`。
 

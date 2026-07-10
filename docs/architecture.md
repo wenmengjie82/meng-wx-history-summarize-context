@@ -9,8 +9,14 @@
 
 ```mermaid
 flowchart TD
+    X["wechat_history.config.json"] --> B
+    X --> F
+    X --> H
+    X --> O
+    X --> Q
     A["微信加密数据库"] --> B["auto_recover_wechat4.py"]
     L["wx_key/app.log"] --> B
+    W["capture_wx_key.py / wx_key.dll"] --> B
     B --> C["第一页 HMAC 验证"]
     C --> D["每库密钥映射 all_keys.json"]
     D --> E["解密后的数据库"]
@@ -26,6 +32,8 @@ flowchart TD
     O --> P["话题索引 JSON / MD / PDF"]
     P --> Q["weekly_incremental_update.py"]
     Q --> P
+    R["msg/attach + media_*.db"] --> S["recover_media.py"]
+    S --> T["图片 / WAV / 统计清单"]
 ```
 
 ## 组件
@@ -117,6 +125,34 @@ flowchart TD
 Codex App 已安排任务 `微信聊天知识库每周增量更新` 每周一 09:15 运行，
 并调用 `run_weekly_incremental_update.ps1` 作为本地执行入口。
 
+### 统一配置与健康检查
+
+`project_config.py`：
+
+- 统一加载 `wechat_history.config.json`，相对路径均以项目根目录解析。
+- 账号、数据库目录、默认群、重点群、输出路径和模型参数集中管理。
+- 配置只记录密钥环境变量名，不记录真实 API key、图片 key 或 passphrase。
+- 命令行参数继续覆盖配置默认值，保持原有入口兼容。
+
+`health_check.py`：
+
+- 检查配置、数据库、增量状态、20 个索引、错误块、PDF 完整性和脱敏仓库。
+- 输出只保留计数、时间和状态，不输出群名、群 ID、聊天正文或敏感路径。
+
+### 媒体恢复与缺失密钥捕获
+
+`recover_media.py`：
+
+- 复用第三方 `decode_all_dats` 批量恢复 V1/V2/XOR 图片。
+- 遍历 `media_*.db` 多分片，将 SILK 语音恢复为 WAV。
+- 支持 dry-run、幂等跳过、单项失败隔离和原子写入。
+
+`capture_wx_key.py`：
+
+- 复用 `wx_key.dll`，自动发现微信进程并轮询候选。
+- 候选必须先通过数据库第一页 HMAC，再进入每库密钥派生和解密。
+- 完整 passphrase 只存在于当前 Python 进程内存，不打印、不写普通日志。
+
 ## 目录职责
 
 ```text
@@ -135,4 +171,3 @@ third_party/          外部研究工具源码
 - 发布到 GitHub 的上下文仓库必须使用脱敏副本，不包含真实 wxid、群 ID、聊天正文、导出产物、key 或日志。
 - 日报模型调用会发送目标日期的聊天文本到配置的模型服务。
 - 处理非本人数据前必须确认合法授权。
-

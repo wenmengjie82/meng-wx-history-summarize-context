@@ -25,6 +25,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from project_config import get_value, load_project_config, resolve_path
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 THIRD_PARTY_DIR = PROJECT_ROOT / "third_party" / "wechat-decrypt"
@@ -37,12 +39,16 @@ except Exception as exc:  # pragma: no cover - import failure is a runtime setup
     raise SystemExit(f"无法加载 third_party/wechat-decrypt/export_sns.py: {exc}") from exc
 
 
-DEFAULT_SNS_DB = PROJECT_ROOT / "解密后的数据库" / "sns" / "sns.db"
-DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "导出的朋友圈" / "我的朋友圈"
+_CONFIG = load_project_config()
+DEFAULT_SNS_DB = resolve_path(_CONFIG, "paths.decrypted_dir") / "sns" / "sns.db"
+DEFAULT_OUTPUT_DIR = resolve_path(_CONFIG, "paths.moments_output_dir")
 
 
 def _guess_self_username() -> str:
     """从 xwechat 账号目录推断 wxid_khd...，失败时返回空字符串。"""
+    configured = str(get_value(_CONFIG, "account.wxid", "") or "").strip()
+    if configured:
+        return configured
     cfg = getattr(export_sns, "_cfg", {}) or {}
     base_dir = str(cfg.get("wechat_base_dir") or cfg.get("db_dir") or "")
     name = Path(base_dir).name

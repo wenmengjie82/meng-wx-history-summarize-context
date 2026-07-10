@@ -1,7 +1,10 @@
 all_keys.json
+wechat_history.config.json
 解密后的数据库/
 导出的聊天记录/
 导出的朋友圈/
+导出的媒体/
+运行状态/
 *.db
 *.db-wal
 *.db-shm

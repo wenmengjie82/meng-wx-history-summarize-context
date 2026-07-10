@@ -10,33 +10,14 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
+from project_config import get_value, load_project_config, resolve_path
 
-DEFAULT_SCAN_JSON = Path("导出的聊天记录") / "群聊扫描" / "微信群聊分类清单.json"
-DEFAULT_EXPORT_ROOT = Path("导出的聊天记录") / "重点群聊" / "exports"
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "重点群聊"
+_CONFIG = load_project_config()
+DEFAULT_SCAN_JSON = resolve_path(_CONFIG, "paths.group_scan_dir") / "微信群聊分类清单.json"
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.priority_dir")
+DEFAULT_EXPORT_ROOT = DEFAULT_OUT_DIR / "exports"
 
-PRIORITY_GROUPS = [
-    "【AI】 清华姜学长AI学习交流群",
-    "【AI】通往AGI之路🌈",
-    "【AI】智见未来-AI应用交流",
-    "【AI】孟健-OpenClaw实践者社区",
-    "Terry的 AI Agent学习群",
-    "【SEO】Emma的外贸SEO&GEO增长社",
-    "dontbesilent 聊赚钱的群",
-    "Claude code 训练营第二期",
-    "Claude code 训练营第三期",
-    "【联盟】独立站Affiliate VIP （2）韦恩",
-    "2026 磊哥出海圈",
-    "Yoga的（季度）跨境操盘手实战圈",
-    "跨境百人行",
-    "【独立站】WordPress Bricks builder交流群",
-    "西西酱和她的朋友们2群",
-    "西西酱的跨境交流群",
-    "大琇的海外营销小屋",
-    "王师傅海外营销训练营",
-    "海外本地化内容训练营",
-    "海外红人营销交流群",
-]
+PRIORITY_GROUPS = [str(item) for item in get_value(_CONFIG, "chat.priority_names", [])]
 
 TOPIC_RULES: list[tuple[str, list[str]]] = [
     (
@@ -563,6 +544,9 @@ def main() -> None:
     parser.add_argument("--sample-jsonl", type=Path)
     parser.add_argument("--sample-group", default="【AI】孟健-OpenClaw实践者社区")
     args = parser.parse_args()
+
+    if not PRIORITY_GROUPS:
+        raise RuntimeError("统一配置 chat.priority_names 为空，请先填写重点群名称。")
 
     rows = match_priority_groups(load_scan(args.scan_json))
     paths = write_priority_list(rows, args.out_dir)

@@ -11,14 +11,16 @@ from pathlib import Path
 
 import build_priority_chat_corpus as corpus_builder
 import build_topic_viewpoint_index as topic_builder
+from project_config import get_value, load_project_config, resolve_path
 
 
-DEFAULT_PRIORITY_JSON = Path("导出的聊天记录") / "重点群聊" / "重点群聊清单_2026-06-28.json"
-DEFAULT_EXPORT_DIR = Path("导出的聊天记录") / "重点群聊" / "exports"
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "重点群聊"
-DEFAULT_RUN_DIR = Path("导出的聊天记录") / "重点群聊" / "批处理记录"
+_CONFIG = load_project_config()
+DEFAULT_PRIORITY_JSON = resolve_path(_CONFIG, "paths.priority_list_file")
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.priority_dir")
+DEFAULT_EXPORT_DIR = DEFAULT_OUT_DIR / "exports"
+DEFAULT_RUN_DIR = DEFAULT_OUT_DIR / "批处理记录"
 
-PRIORITY_ORDER = [
+_LEGACY_PRIORITY_ORDER = [
     "Claude code 训练营第三期",
     "Claude code 训练营第二期",
     "西西酱和她的朋友们2群",
@@ -40,6 +42,7 @@ PRIORITY_ORDER = [
     "海外本地化内容训练营",
     "2026 磊哥出海圈",
 ]
+PRIORITY_ORDER = [str(item) for item in get_value(_CONFIG, "chat.priority_names", [])] or _LEGACY_PRIORITY_ORDER
 
 PHASES = {
     "phase1": set(PRIORITY_ORDER[:8]),

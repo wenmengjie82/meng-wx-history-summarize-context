@@ -15,10 +15,13 @@ from pathlib import Path
 
 import zstandard as zstd
 
+from project_config import get_value, load_project_config, resolve_path
 
-DEFAULT_DB_ROOT = Path("解密后的数据库")
-DEFAULT_OUT_DIR = Path("导出的聊天记录")
-DEFAULT_CHAT = "<CHATROOM_ID>@chatroom"
+
+_CONFIG = load_project_config()
+DEFAULT_DB_ROOT = resolve_path(_CONFIG, "paths.decrypted_dir")
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.chat_exports_dir")
+DEFAULT_CHAT = str(get_value(_CONFIG, "chat.default_id", ""))
 CHINA_TZ = timezone(timedelta(hours=8))
 
 MESSAGE_KIND = {

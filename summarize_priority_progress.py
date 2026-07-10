@@ -5,14 +5,16 @@ from datetime import datetime
 from pathlib import Path
 
 import build_topic_viewpoint_index as topic_builder
+from project_config import get_value, load_project_config, resolve_path
 
 
-PRIORITY_JSON = Path("导出的聊天记录") / "重点群聊" / "重点群聊清单_2026-06-28.json"
-OUT_DIR = Path("导出的聊天记录") / "重点群聊"
+_CONFIG = load_project_config()
+PRIORITY_JSON = resolve_path(_CONFIG, "paths.priority_list_file")
+OUT_DIR = resolve_path(_CONFIG, "paths.priority_dir")
 PROGRESS_MD = OUT_DIR / "重点群聊话题索引进度.md"
 PROGRESS_JSON = OUT_DIR / "重点群聊话题索引进度.json"
 
-PRIORITY_ORDER = [
+_LEGACY_PRIORITY_ORDER = [
     "Claude code 训练营第三期",
     "Claude code 训练营第二期",
     "西西酱和她的朋友们2群",
@@ -34,6 +36,7 @@ PRIORITY_ORDER = [
     "海外本地化内容训练营",
     "2026 磊哥出海圈",
 ]
+PRIORITY_ORDER = [str(item) for item in get_value(_CONFIG, "chat.priority_names", [])] or _LEGACY_PRIORITY_ORDER
 
 
 def md_cell(value: object) -> str:

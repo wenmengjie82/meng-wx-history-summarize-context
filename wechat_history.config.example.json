@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "account": {
+    "wxid": "wxid_xxxxx",
+    "account_dir": "C:/Users/你的用户名/Documents/xwechat_files/wxid_xxxxx_0000",
+    "database_dir": "C:/Users/你的用户名/Documents/xwechat_files/wxid_xxxxx_0000/db_storage"
+  },
+  "chat": {
+    "default_id": "<CHATROOM_ID>@chatroom",
+    "default_name": "默认群聊",
+    "priority_names": []
+  },
+  "paths": {
+    "wx_key_log": "~/AppData/Roaming/wx_key/app.log",
+    "keys_file": "all_keys.json",
+    "decrypted_dir": "解密后的数据库",
+    "chat_exports_dir": "导出的聊天记录",
+    "daily_summary_dir": "导出的聊天记录/每日总结",
+    "monthly_report_dir": "导出的聊天记录/月报",
+    "group_scan_dir": "导出的聊天记录/群聊扫描",
+    "priority_dir": "导出的聊天记录/重点群聊",
+    "priority_list_file": "导出的聊天记录/重点群聊/重点群聊清单.json",
+    "moments_output_dir": "导出的朋友圈/我的朋友圈",
+    "media_output_dir": "导出的媒体",
+    "runtime_status_dir": "运行状态",
+    "context_repo": "../meng-wx-history-summarize-context-publish",
+    "wx_key_dll": "third_party/wx_key/assets/dll/wx_key.dll"
+  },
+  "model": {
+    "provider": "deepseek",
+    "api_key_env": "DEEPSEEK_API_KEY",
+    "base_url": "https://api.deepseek.com",
+    "name": "deepseek-chat",
+    "topic_timeout_seconds": 120,
+    "topic_network_retries": 2
+  },
+  "media": {
+    "attach_dir": "C:/Users/你的用户名/Documents/xwechat_files/wxid_xxxxx_0000/msg/attach",
+    "image_aes_key_env": "WECHAT_IMAGE_AES_KEY",
+    "image_xor_key": 136
+  },
+  "hook": {
+    "process_names": ["Weixin.exe"],
+    "capture_timeout_seconds": 120,
+    "poll_interval_ms": 100
+  },
+  "weekly": {
+    "data_lag_days": 1,
+    "max_staleness_days": 8,
+    "expected_priority_groups": 20
+  }
+}

@@ -8,17 +8,20 @@ import sqlite3
 import subprocess
 import sys
 from collections import Counter, defaultdict
+from contextlib import closing
 from datetime import datetime, timedelta
 from pathlib import Path
 
 import build_priority_chat_corpus as corpus_builder
 import build_topic_viewpoint_index as topic_builder
 import export_target_chat as exporter
+from project_config import get_value, load_project_config, resolve_path
 
 
-DEFAULT_PRIORITY_JSON = Path("导出的聊天记录") / "重点群聊" / "重点群聊清单_2026-06-28.json"
-DEFAULT_OUT_DIR = Path("导出的聊天记录") / "重点群聊"
-DEFAULT_DB_ROOT = Path("解密后的数据库")
+_CONFIG = load_project_config()
+DEFAULT_PRIORITY_JSON = resolve_path(_CONFIG, "paths.priority_list_file")
+DEFAULT_OUT_DIR = resolve_path(_CONFIG, "paths.priority_dir")
+DEFAULT_DB_ROOT = resolve_path(_CONFIG, "paths.decrypted_dir")
 DEFAULT_STATE = DEFAULT_OUT_DIR / "增量更新状态.json"
 DEFAULT_RUN_LOG_MD = DEFAULT_OUT_DIR / "增量更新日志.md"
 DEFAULT_RUN_LOG_JSONL = DEFAULT_OUT_DIR / "增量更新日志.jsonl"
@@ -52,7 +55,8 @@ def write_json(path: Path, payload: object) -> None:
 
 def default_until_dt() -> datetime:
     today_start = datetime.now(exporter.CHINA_TZ).replace(hour=0, minute=0, second=0, microsecond=0)
-    return today_start - timedelta(seconds=1)
+    lag_days = max(1, int(get_value(_CONFIG, "weekly.data_lag_days", 1) or 1))
+    return today_start - timedelta(days=lag_days - 1, seconds=1)
 
 
 def parse_until(value: str | None) -> datetime:
@@ -73,6 +77,24 @@ def md_cell(value: object) -> str:
     return str(value or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
+def sanitize_log_text(value: object, limit: int = 300) -> str:
+    text = str(value or "").replace("\r", " ").replace("\n", " ")
+    text = re.sub(r"(?i)[a-z]:\\[^\s,;]+", "<本机路径>", text)
+    text = re.sub(r"\b[0-9a-fA-F]{64}\b", "<密钥已隐藏>", text)
+    return text[:limit]
+
+
+def sanitized_error_record(record: dict[str, object]) -> dict[str, object]:
+    return {
+        "group": record.get("group"),
+        "status": record.get("status"),
+        "error": sanitize_log_text(record.get("error")),
+        "decode_errors": int(record.get("decode_errors") or 0),
+        "topic_errors": int(record.get("topic_errors") or 0),
+        "db_errors": int(record.get("db_errors") or 0),
+    }
+
+
 def append_run_log(
     records: list[dict[str, object]],
     started_at: str,
@@ -82,7 +104,7 @@ def append_run_log(
     jsonl_path: Path,
 ) -> None:
     updated_records = [record for record in records if record.get("status") == "updated"]
-    error_records = [
+    raw_error_records = [
         record
         for record in records
         if record.get("status") not in {"updated", "no_new_messages"}
@@ -90,6 +112,7 @@ def append_run_log(
         or int(record.get("topic_errors") or 0)
         or int(record.get("db_errors") or 0)
     ]
+    error_records = [sanitized_error_record(record) for record in raw_error_records]
     summary = {
         "started_at": started_at,
         "finished_at": finished_at,
@@ -183,7 +206,7 @@ def find_message_databases_safe(db_root: Path, table_name: str) -> tuple[list[Pa
     stats: Counter[str] = Counter()
     for path in sorted((db_root / "message").glob("message_*.db")):
         try:
-            with sqlite3.connect(path) as conn:
+            with closing(sqlite3.connect(path)) as conn:
                 exists = conn.execute(
                     "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
                     (table_name,),
@@ -219,7 +242,7 @@ def collect_messages_since(
     """
     for db_path in db_files:
         try:
-            with sqlite3.connect(db_path) as conn:
+            with closing(sqlite3.connect(db_path)) as conn:
                 conn.row_factory = sqlite3.Row
                 sender_ids = exporter.load_name2id(conn)
                 rows = list(conn.execute(query, (since_create_time, until_create_time)))
@@ -648,4 +671,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-
